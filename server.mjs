@@ -8,8 +8,8 @@ import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {seed,change} from './src/model.js'
 import {session,validate,limit} from './src/notes.js'
-// Vercel's deployed source directory (/var/task) is read-only. Put the
-// temporary SQLite file in /tmp there; keep ./data for local development.
+// Vercel's deployed source directory (/var/task) is read-only.
+// Use its writable temporary directory there; local runs keep ./data.
 const dir=process.env.VERCEL?join(tmpdir(),'skillswap-data'):fileURLToPath(new URL('./data/',import.meta.url))
 mkdirSync(dir,{recursive:true})
 const db=new DatabaseSync(join(dir,'skillswap.sqlite'))
@@ -105,7 +105,12 @@ createServer(async(req,res)=>{
  const host=req.headers.host
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Cache-Control','no-store')
- if(!['localhost:'+port,'127.0.0.1:'+port].includes(host)||req.headers.origin&&req.headers.origin!=='http://'+host){res.writeHead(403);return res.end()}
+ const localHost=['localhost:'+port,'127.0.0.1:'+port].includes(host)
+ let originHost=null
+ if(req.headers.origin){try{originHost=new URL(req.headers.origin).host}catch{res.writeHead(403);return res.end()}}
+ // Keep the local-only host guard during development. On Vercel, allow the
+ // assigned production/preview host, while rejecting cross-origin requests.
+ if((!process.env.VERCEL&&!localHost)||(originHost&&originHost!==host)){res.writeHead(403);return res.end()}
  const path=req.url.split('?')[0]
  if(req.method==='GET'){
  const file=path==='/'?'/index.html':path
