@@ -101,7 +101,7 @@ function apply(owner,a,bytes,name){
 }
 const port=Number(process.env.PORT||3000)
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.webp':'image/webp','.svg':'image/svg+xml','.txt':'text/plain'}
-createServer(async(req,res)=>{
+async function handle(req,res){
  const host=req.headers.host
  res.setHeader('X-Content-Type-Options','nosniff')
  res.setHeader('Cache-Control','no-store')
@@ -140,4 +140,7 @@ createServer(async(req,res)=>{
  if(result.file){res.setHeader('Content-Type','application/octet-stream');res.setHeader('Content-Disposition','attachment');return res.end(result.file)}
  res.end(JSON.stringify(result))
  }catch(e){res.end(JSON.stringify({error:e.message}))}
-}).listen(port,'127.0.0.1',()=>console.log('SkillSwap is ready at http://127.0.0.1:'+port))
+}
+
+export {handle}
+if(!process.env.VERCEL)createServer(handle).listen(port,'127.0.0.1',()=>console.log('SkillSwap is ready at http://127.0.0.1:'+port))
